@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar de la Personalidad - Extendido</title>
+    
+    <!-- Librerías Externas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Scrollbar personalizada para los paneles de controles */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .radar-container {
+            position: relative;
+            width: 100%;
+            max-width: 550px;
+            margin: 0 auto;
+        }
+
+        .center-definition {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 130px;
+            height: 130px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid #38bdf8;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 10px;
+            pointer-events: none;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+            z-index: 10;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 5px;
+            background: #334155;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        .slider-temp::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #06b6d4;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: transform 0.1s;
+        }
+        .slider-temp::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+        .slider-char::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #f59e0b;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: transform 0.1s;
+        }
+        .slider-char::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+        .trait-card {
+            transition: all 0.2s ease;
+        }
+        .trait-card:hover {
+            transform: translateX(4px);
+            background: rgba(51, 65, 85, 0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-6 flex flex-col items-center">
+
+    <header class="text-center mb-6 max-w-4xl w-full">
+        <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-amber-400 mb-1">
+            El Esquema de tu Personalidad
+        </h1>
+        <p class="text-sm text-slate-400">Modifica los 16 niveles para visualizar tu mapa tipo araña en tiempo real.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full max-w-[1400px]">
+        
+        <!-- COLUMNA IZQUIERDA: Controles con Scroll -->
+        <div class="flex flex-col gap-4 lg:col-span-1 h-[75vh]">
+            
+            <!-- Controles Temperamento -->
+            <div class="glass-panel p-5 rounded-3xl border-l-8 border-cyan-500 flex flex-col flex-1 min-h-0">
+                <div class="flex items-center gap-3 mb-2">
+                    <i class="fas fa-dna text-cyan-400 text-xl"></i>
+                    <h2 class="text-xl font-bold text-cyan-400 uppercase tracking-wide">Temperamento</h2>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3 italic">Biológico, innato y difícil de modificar.</p>
+                
+                <div class="space-y-2 overflow-y-auto custom-scroll pr-2 flex-1 pb-2" id="temp-controls">
+                    <!-- Generado dinámicamente con JS -->
+                </div>
+            </div>
+
+            <!-- Controles Carácter -->
+            <div class="glass-panel p-5 rounded-3xl border-l-8 border-amber-500 flex flex-col flex-1 min-h-0">
+                <div class="flex items-center gap-3 mb-2">
+                    <i class="fas fa-users text-amber-400 text-xl"></i>
+                    <h2 class="text-xl font-bold text-amber-400 uppercase tracking-wide">Carácter</h2>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3 italic">Aprendido, social y moldeable por la experiencia.</p>
+
+                <div class="space-y-2 overflow-y-auto custom-scroll pr-2 flex-1 pb-2" id="char-controls">
+                    <!-- Generado dinámicamente con JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMNA CENTRAL: Gráfico de Radar (La Araña) -->
+        <div class="glass-panel p-4 rounded-[3rem] lg:col-span-1 flex items-center justify-center relative overflow-hidden h-[75vh]">
+            <div class="radar-container">
+                <div class="center-definition">
+                    <div>
+                        <h3 class="text-xs font-black text-cyan-300 uppercase mb-1 border-b border-slate-600 pb-1">Personalidad</h3>
+                        <p class="text-[9px] leading-tight text-slate-200">Interacción única entre herencia biológica y ambiente.</p>
+                    </div>
+                </div>
+                <canvas id="radarChart"></canvas>
+            </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: Panel de Ejemplos Prácticos -->
+        <div class="lg:col-span-1 flex flex-col h-[75vh]">
+            <div id="info-panel" class="glass-panel p-6 rounded-3xl h-full flex flex-col justify-center border-t-8 border-slate-500 transition-colors duration-500 overflow-y-auto custom-scroll">
+                
+                <div id="default-info" class="text-center text-slate-400 my-auto">
+                    <i class="fas fa-hand-pointer text-5xl mb-4 opacity-50 animate-bounce"></i>
+                    <h3 class="text-xl font-bold mb-2">Explora los Rasgos</h3>
+                    <p class="text-sm italic">Pasa el mouse sobre los controles de la izquierda para ver cómo se manifiesta cada rasgo en la vida real.</p>
+                </div>
+
+                <div id="dynamic-info" class="hidden h-full flex-col">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div id="info-icon" class="w-12 h-12 rounded-full flex items-center justify-center text-2xl text-white shadow-lg flex-shrink-0"></div>
+                        <div>
+                            <span id="info-category" class="text-[10px] font-black uppercase tracking-widest rounded-full px-2 py-0.5 mb-1 inline-block"></span>
+                            <h3 id="info-title" class="text-2xl font-black text-white leading-tight"></h3>
+                        </div>
+                    </div>
+                    
+                    <p id="info-desc" class="text-slate-300 mb-4 text-sm font-medium italic"></p>
+                    
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2 border-b border-slate-600 pb-1">Ejemplos en la vida real:</h4>
+                    
+                    <ul class="space-y-3 flex-grow">
+                        <li class="bg-slate-800/80 p-3 rounded-xl flex gap-3 items-start shadow-inner">
+                            <i class="fas fa-arrow-right mt-1 opacity-70 text-sm"></i>
+                            <p id="info-ex1" class="text-slate-200 text-sm leading-relaxed"></p>
+                        </li>
+                        <li class="bg-slate-800/80 p-3 rounded-xl flex gap-3 items-start shadow-inner">
+                            <i class="fas fa-arrow-right mt-1 opacity-70 text-sm"></i>
+                            <p id="info-ex2" class="text-slate-200 text-sm leading-relaxed"></p>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Base Teórica: 8 Temperamento + 8 Carácter = 16 Rasgos
+        const traitsData = [
+            // --- TEMPERAMENTO (Índices 0 a 7) ---
+            { 
+                title: "Reactividad Emocional", category: "Temperamento", color: "#06b6d4", icon: "fas fa-heartbeat",
+                desc: "Intensidad y rapidez con la que reaccionamos biológicamente ante un estímulo.",
+                ex1: "Sobresaltarse bruscamente y sentir taquicardia al escuchar un ruido fuerte.",
+                ex2: "Llorar con mucha facilidad y sentir las emociones a nivel fisiológico muy rápido."
+            },
+            { 
+                title: "Nivel de Actividad", category: "Temperamento", color: "#06b6d4", icon: "fas fa-bolt",
+                desc: "Energía vital innata y la necesidad biológica de movimiento físico.",
+                ex1: "Mover la pierna constantemente al estar en reposo por necesidad fisiológica.",
+                ex2: "Un bebé que desde sus primeros meses patalea con fuerza y demanda acción."
+            },
+            { 
+                title: "Adaptabilidad Incial", category: "Temperamento", color: "#06b6d4", icon: "fas fa-water",
+                desc: "Facilidad natural del sistema nervioso para ajustarse a cambios sin estrés severo.",
+                ex1: "Sentirse cómodo casi de inmediato al cambiar de entorno o habitación.",
+                ex2: "Rechazar fisiológicamente probar alimentos nuevos o texturas desconocidas."
+            },
+            { 
+                title: "Sensibilidad Sensorial", category: "Temperamento", color: "#06b6d4", icon: "fas fa-eye",
+                desc: "Umbral biológico para detectar y reaccionar a estímulos físicos del entorno.",
+                ex1: "Sentir gran incomodidad ante las etiquetas de la ropa o luces muy brillantes.",
+                ex2: "Capacidad innata para distinguir olores y sabores muy sutiles en la comida."
+            },
+            { 
+                title: "Impulsividad Innata", category: "Temperamento", color: "#06b6d4", icon: "fas fa-fire",
+                desc: "Tendencia biológica a actuar de forma rápida sin una reflexión profunda previa.",
+                ex1: "Responder inmediatamente ante un estímulo antes de procesar la información.",
+                ex2: "Dificultad natural para frenar el movimiento de la mano al ver algo llamativo."
+            },
+            { 
+                title: "Sociabilidad Natural", category: "Temperamento", color: "#06b6d4", icon: "fas fa-smile-beam",
+                desc: "Disposición innata para buscar la cercanía y contacto visual con otras personas.",
+                ex1: "Un niño que desde bebé sonríe y busca interactuar con desconocidos.",
+                ex2: "Sentir una necesidad biológica de estar rodeado de gente para recargar energía."
+            },
+            { 
+                title: "Nivel de Energía Vital", category: "Temperamento", color: "#06b6d4", icon: "fas fa-battery-full",
+                desc: "Cantidad de resistencia biológica disponible de forma natural en el día a día.",
+                ex1: "Despertar lleno de energía de forma natural sin necesidad de alarmas.",
+                ex2: "Sentir fatiga rápida y necesidad física de dormir después de un esfuerzo leve."
+            },
+            { 
+                title: "Tolerancia Física", category: "Temperamento", color: "#06b6d4", icon: "fas fa-shield-alt",
+                desc: "Capacidad fisiológica del cuerpo para soportar tensión o malestar físico.",
+                ex1: "Soportar cambios bruscos de temperatura ambiental sin mostrar molestias.",
+                ex2: "Tener un umbral alto de dolor natural ante pequeños golpes o raspones."
+            },
+
+            // --- CARÁCTER (Índices 8 a 15) ---
+            { 
+                title: "Responsabilidad", category: "Carácter", color: "#f59e0b", icon: "fas fa-clipboard-check",
+                desc: "Valor aprendido de cumplir con las obligaciones y asumir las consecuencias.",
+                ex1: "Quedarse despierto hasta tarde para terminar un proyecto escolar.",
+                ex2: "Alimentar y limpiar a una mascota diariamente, incluso cuando hay pereza."
+            },
+            { 
+                title: "Empatía", category: "Carácter", color: "#f59e0b", icon: "fas fa-hands-helping",
+                desc: "Capacidad desarrollada socialmente para comprender los sentimientos ajenos.",
+                ex1: "Notar que un amigo está triste, acercarse y escuchar sus problemas sin juzgar.",
+                ex2: "Ceder el asiento en el transporte a alguien que lo necesita por consideración."
+            },
+            { 
+                title: "Honestidad", category: "Carácter", color: "#f59e0b", icon: "fas fa-balance-scale",
+                desc: "Apego a la verdad y a las normas morales interiorizadas durante el crecimiento.",
+                ex1: "Llevar a la dirección una cartera encontrada en lugar de quedarse el dinero.",
+                ex2: "Admitir ante el profesor que no se hizo la tarea en lugar de inventar excusas."
+            },
+            { 
+                title: "Perseverancia", category: "Carácter", color: "#f59e0b", icon: "fas fa-mountain",
+                desc: "Capacidad aprendida para mantener el esfuerzo hacia una meta pese a los obstáculos.",
+                ex1: "Seguir practicando un deporte durante meses a pesar de no ganar al principio.",
+                ex2: "Estudiar diariamente para aprobar una materia que resulta muy difícil."
+            },
+            { 
+                title: "Autocontrol Emocional", category: "Carácter", color: "#f59e0b", icon: "fas fa-brain",
+                desc: "Habilidad socialmente moldeada para regular conscientemente las propias reacciones.",
+                ex1: "Respirar profundo y guardar silencio antes de responder a un insulto.",
+                ex2: "Ocultar la frustración en un trabajo de equipo para no afectar la armonía."
+            },
+            { 
+                title: "Respeto a las Normas", category: "Carácter", color: "#f59e0b", icon: "fas fa-gavel",
+                desc: "Valor adquirido que implica aceptar y acatar las reglas de convivencia social.",
+                ex1: "Esperar el semáforo en rojo para cruzar la calle, incluso si no vienen autos.",
+                ex2: "Entregar los trabajos escolares respetando exactamente el formato solicitado."
+            },
+            { 
+                title: "Optimismo Aprendido", category: "Carácter", color: "#f59e0b", icon: "fas fa-sun",
+                desc: "Tendencia cognitiva desarrollada para enfocar las situaciones desde un lado constructivo.",
+                ex1: "Ver una mala calificación como una oportunidad para mejorar los hábitos de estudio.",
+                ex2: "Buscar soluciones alternativas y animar al equipo cuando un plan sale mal."
+            },
+            { 
+                title: "Solidaridad", category: "Carácter", color: "#f59e0b", icon: "fas fa-gift",
+                desc: "Disposición adquirida culturalmente para apoyar a los demás en necesidad.",
+                ex1: "Participar como voluntario en una colecta para personas afectadas por un desastre.",
+                ex2: "Compartir los apuntes de clase con un compañero que estuvo enfermo."
+            }
+        ];
+
+        // 1. Generar la Interfaz de Sliders Dinámicamente
+        const tempContainer = document.getElementById('temp-controls');
+        const charContainer = document.getElementById('char-controls');
+
+        traitsData.forEach((trait, index) => {
+            const html = `
+                <div class="trait-card p-2 rounded-lg cursor-pointer bg-slate-800/30" onmouseenter="showDetails(${index})">
+                    <div class="flex justify-between mb-1 items-center">
+                        <label class="text-[11px] font-semibold truncate pr-2">${trait.title}</label>
+                        <span id="val-${index}" class="font-bold text-xs" style="color: ${trait.color}">5</span>
+                    </div>
+                    <input type="range" min="1" max="10" value="5" class="${index < 8 ? 'slider-temp' : 'slider-char'}" id="range-${index}" oninput="updateChart(${index}, this.value)">
+                </div>
+            `;
+            if(index < 8) tempContainer.innerHTML += html;
+            else charContainer.innerHTML += html;
+        });
+
+        // 2. Configurar Chart.js (16 Ejes)
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        const labels = traitsData.map(t => t.title.split(' ')[0]); // Solo primera palabra para espacio
+        let chartValues = Array(16).fill(5); // 16 cincos iniciales
+        
+        // Colores de los puntos (8 Azules, 8 Naranjas)
+        const pointColors = traitsData.map(t => t.color);
+
+        const radarChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Mi Perfil',
+                    data: chartValues,
+                    backgroundColor: 'rgba(255, 255, 255, 0.15)', // Color inicial neutro
+                    borderColor: 'rgba(255, 255, 255, 0.5)',
+                    pointBackgroundColor: pointColors,
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: pointColors,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)', circular: true },
+                        pointLabels: {
+                            color: (context) => context.index < 8 ? '#38bdf8' : '#fbbf24',
+                            font: { family: 'Outfit', size: 10, weight: 'bold' }
+                        },
+                        ticks: { display: false, min: 0, max: 10, stepSize: 2 }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                        titleFont: { family: 'Outfit', size: 13 },
+                        bodyFont: { family: 'Outfit', size: 12 },
+                        padding: 10,
+                        displayColors: false,
+                        callbacks: {
+                            title: (items) => traitsData[items[0].dataIndex].title, // Título completo
+                            label: (context) => `Nivel: ${context.raw} / 10`
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Lógica de Actualización
+        function updateChart(index, value) {
+            document.getElementById(`val-${index}`).innerText = value;
+            radarChart.data.datasets[0].data[index] = parseInt(value);
+            
+            // Algoritmo de Dominancia (8 vs 8)
+            const data = radarChart.data.datasets[0].data;
+            let tempSum = data.slice(0, 8).reduce((a, b) => a + b, 0);
+            let charSum = data.slice(8, 16).reduce((a, b) => a + b, 0);
+            
+            if (tempSum > charSum + 8) {
+                radarChart.data.datasets[0].backgroundColor = 'rgba(6, 182, 212, 0.25)'; // Predomina azul
+                radarChart.data.datasets[0].borderColor = 'rgba(6, 182, 212, 0.8)';
+            } else if (charSum > tempSum + 8) {
+                radarChart.data.datasets[0].backgroundColor = 'rgba(245, 158, 11, 0.25)'; // Predomina naranja
+                radarChart.data.datasets[0].borderColor = 'rgba(245, 158, 11, 0.8)';
+            } else {
+                radarChart.data.datasets[0].backgroundColor = 'rgba(255, 255, 255, 0.15)'; // Equilibrado
+                radarChart.data.datasets[0].borderColor = 'rgba(255, 255, 255, 0.5)';
+            }
+
+            radarChart.update();
+            showDetails(index);
+        }
+
+        // 4. Panel de Detalles Laterales
+        function showDetails(index) {
+            const data = traitsData[index];
+            const panel = document.getElementById('info-panel');
+            
+            document.getElementById('default-info').classList.add('hidden');
+            document.getElementById('dynamic-info').classList.remove('hidden');
+            document.getElementById('dynamic-info').classList.add('flex');
+
+            document.getElementById('info-title').innerText = data.title;
+            document.getElementById('info-desc').innerText = `"${data.desc}"`;
+            document.getElementById('info-ex1').innerText = data.ex1;
+            document.getElementById('info-ex2').innerText = data.ex2;
+            
+            const badge = document.getElementById('info-category');
+            badge.innerText = data.category;
+            badge.style.backgroundColor = data.color + '30';
+            badge.style.color = data.color;
+
+            const iconDiv = document.getElementById('info-icon');
+            iconDiv.innerHTML = `<i class="${data.icon}"></i>`;
+            iconDiv.style.backgroundColor = data.color;
+
+            panel.style.borderColor = data.color;
+        }
+    </script>
+</body>
+</html>
